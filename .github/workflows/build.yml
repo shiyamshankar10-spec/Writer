@@ -12,6 +12,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: List zip contents
+        run: unzip -l kathaflow.zip | head -80
       - name: Build web app and APK
         run: |
           unzip -q kathaflow.zip -d proj
@@ -30,4 +32,4 @@ jobs:
         with:
           name: app-debug
           path: proj/**/android/app/build/outputs/apk/debug/app-debug.apk
-          
+
