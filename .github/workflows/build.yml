@@ -5,31 +5,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
-      - name: List zip contents
-        run: unzip -l kathaflow.zip | head -80
-      - name: Build web app and APK
+          java-version: 17
+      - name: Unzip project
+        id: p
         run: |
           unzip -q kathaflow.zip -d proj
-          DIR=$(dirname "$(find proj -name package.json -not -path '*/node_modules/*' | head -1)")
-          cd "$DIR"
-          npm install
-          npm run build
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init KathaFlow com.kathaflow.app --web-dir dist
-          npx cap add android
-          npx cap sync android
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          DIR=$(dirname "$(find proj -name settings.gradle.kts | head -1)")
+          echo "dir=$DIR" >> $GITHUB_OUTPUT
+          GV=$(grep distributionUrl "$DIR/gradle/wrapper/gradle-wrapper.properties" | sed -E 's/.*gradle-([0-9.]+)-.*/\1/')
+          echo "gv=$GV" >> $GITHUB_OUTPUT
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ steps.p.outputs.gv }}
+      - name: Build debug APK
+        run: |
+          cd "${{ steps.p.outputs.dir }}"
+          gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: app-debug
-          path: proj/**/android/app/build/outputs/apk/debug/app-debug.apk
-
+          path: proj/**/app/build/outputs/apk/debug/*.apk
+          
